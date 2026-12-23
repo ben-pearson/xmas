@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you spot them all? Christmas Light Show</title>
+<meta name="description" content="A Christmas light show spotting game for kids. Tick off what you see in the windows.">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta property="og:title" content="Can you spot them all?">
+<meta property="og:description" content="A Christmas light show spotting game for kids.">
+<meta property="og:image" content="https://xmas.buriza.co.uk/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg:#0b1020; --line:rgba(255,255,255,.14); --text:#f3f1ea; --dim:#b8b3a6; --green:#4cd07d; --gold:#ffd166; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system, system-ui, "Segoe UI", sans-serif; color:var(--text); min-height:100vh;
+         background:radial-gradient(1200px 600px at 50% -10%, #1d2a55 0%, var(--bg) 60%) fixed, var(--bg); }
+  main { max-width:640px; margin:0 auto; padding:16px 14px 40px; }
+  a { color:var(--dim); }
+  h1 { font-size:28px; text-align:center; margin:14px 0 6px; }
+  .intro { color:var(--dim); text-align:center; line-height:1.5; margin:0 0 14px; }
+  .score { position:sticky; top:0; z-index:2; background:rgba(11,16,32,.94); padding:10px 0 12px; text-align:center; font-weight:700; font-size:18px; }
+  .bar { height:12px; border-radius:6px; background:var(--line); overflow:hidden; margin-top:8px; }
+  .bar div { height:100%; width:0; border-radius:6px; background:linear-gradient(90deg, var(--green), var(--gold)); transition:width .4s; }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .item { position:relative; font:inherit; color:var(--text); background:rgba(255,255,255,.06); border:2px solid var(--line); border-radius:18px;
+          padding:14px 10px 12px; text-align:center; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  .item .e { display:block; font-size:46px; line-height:1.15; filter:grayscale(1); opacity:.55; transition:transform .25s; }
+  .item b { display:block; font-size:16px; margin-top:6px; }
+  .item small { display:block; color:var(--dim); font-size:13px; line-height:1.35; margin-top:3px; }
+  .item[aria-pressed=true] { border-color:var(--green); background:rgba(76,208,125,.16); }
+  .item[aria-pressed=true] .e { filter:none; opacity:1; transform:scale(1.12); }
+  .item[aria-pressed=true]::after { content:"✓"; position:absolute; top:8px; right:8px; width:28px; height:28px; line-height:28px; border-radius:50%; background:var(--green); color:#06240f; font-weight:800; }
+  #won { text-align:center; background:rgba(255,209,102,.14); border:2px solid var(--gold); border-radius:18px; padding:18px; margin-bottom:12px; font-size:18px; line-height:1.5; }
+  #won b { font-size:24px; }
+  footer { text-align:center; color:var(--dim); font-size:14px; line-height:1.6; margin-top:22px; }
+  #again { font:inherit; font-size:13px; color:var(--dim); background:none; border:0; text-decoration:underline; padding:10px; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <a href="./">‹ Song list</a>
+  <h1>Can you spot them all?</h1>
+  <p class="intro">Watch the windows between the songs. When you see one of these, tap it!</p>
+  <div class="score"><span id="count" aria-live="polite"></span><div class="bar"><div id="bar"></div></div></div>
+  <div id="won" hidden>🏆<br><b>You spotted them all!</b><br>You're a champion light spotter. Merry Christmas!</div>
+  <div id="grid"></div>
+  <footer>They come up in a different order each time, so you might need more than one visit.<br>Your ticks are saved on this phone for next time.<br>
+    <button id="again">Start again</button></footer>
+</main>
+<script src="spot.js"></script>
+<script>
+const grid = document.getElementById('grid');
+let found = spotLoad();
+function draw() {
+  const n = SPOTS.filter(s => found.has(s[0])).length;
+  document.getElementById('count').textContent = n === 0 ? 'None spotted yet' : n === SPOTS.length ? 'All ' + n + ' spotted!' : n + ' of ' + SPOTS.length + ' spotted';
+  document.getElementById('bar').style.width = 100 * n / SPOTS.length + '%';
+  document.getElementById('won').hidden = n < SPOTS.length;
+  for (const b of grid.children) b.setAttribute('aria-pressed', found.has(b.dataset.id));
+  return n;
+}
+for (const [id, emoji, name, hint] of SPOTS) {
+  const b = document.createElement('button');
+  b.className = 'item'; b.dataset.id = id;
+  b.innerHTML = '<span class="e" aria-hidden="true"></span><b></b><small></small>';
+  b.children[0].textContent = emoji; b.children[1].textContent = name; b.children[2].textContent = hint;
+  b.onclick = () => {
+    found = spotLoad();                      // in case another tab ticked something
+    found.has(id) ? found.delete(id) : found.add(id);
+    spotSave(found);
+    if (draw() === SPOTS.length) scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  grid.appendChild(b);
+}
+// needs a second tap, so ticks can't be lost by accident
+const again = document.getElementById('again'); let sure = 0;
+again.onclick = () => {
+  if (!sure) { again.textContent = 'Really clear all your ticks? Tap again'; sure = setTimeout(() => { sure = 0; again.textContent = 'Start again'; }, 4000); return; }
+  clearTimeout(sure); sure = 0; again.textContent = 'Start again'; found = new Set(); spotSave(found); draw();
+};
+draw();
+addEventListener('pageshow', () => { found = spotLoad(); draw(); });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>

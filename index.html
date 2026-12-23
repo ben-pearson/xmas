@@ -33,6 +33,8 @@
   .intro { color: var(--dim); text-align: center; line-height: 1.5; margin: 10px 0 20px; }
   h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); margin: 0 0 10px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; backdrop-filter: blur(4px); }
+  .game { display: flex; align-items: center; gap: 14px; color: var(--text); text-decoration: none; border-color: var(--gold); }
+  .game > :nth-child(2) { flex: 1; } .game b { font-size: 18px; } .game .ge { font-size: 34px; } #spotSub { color: var(--dim); }
   .now { text-align: center; }
   .now .big { font-size: 22px; font-weight: 650; margin: 2px 0; }
   .now .sub { color: var(--dim); }
@@ -73,6 +75,8 @@
     <div class="sub" id="nowSub"></div>
   </div>
 
+  <a class="card game" href="spot.html"><span class="ge" aria-hidden="true">🔎</span><span><b>Can you spot them all?</b><br><span id="spotSub">A spotting game for kids</span></span><span aria-hidden="true">›</span></a>
+
   <div class="card">
     <h2>Tonight's songs</h2>
     <ol id="songs"></ol>
@@ -102,7 +106,13 @@
 
   <footer>Merry Christmas! 🎄</footer>
 </main>
+<script src="spot.js"></script>
 <script>
+function spotProgress() {
+  const f = spotLoad(), n = SPOTS.filter(s => f.has(s[0])).length;
+  if (n) document.getElementById('spotSub').textContent = n === SPOTS.length ? 'You spotted them all! 🏆' : n + ' of ' + SPOTS.length + ' spotted so far';
+}
+spotProgress(); addEventListener('pageshow', spotProgress);
 // API: the small app that answers "now playing" and takes messages. If it's empty the page works
 // from the clock and hides the message box. ?preview shows both with made-up data.
 const API = 'https://apps.tailc2102a.ts.net:10000';
