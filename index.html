@@ -104,7 +104,7 @@
     </form>
   </div>
 
-  <footer>Merry Christmas! 🎄</footer>
+  <footer>Merry Christmas! 🎄<br><span class="small">We count visits, but nothing about who you are.</span></footer>
 </main>
 <script src="spot.js"></script>
 <script>
@@ -195,6 +195,14 @@ document.getElementById('form').onsubmit = async e => {
   } catch (err) { msg.textContent = 'Sorry, that didn\'t send. Please try again in a minute.'; }
   btn.disabled = false;
 };
+
+// Anonymous visit count: only "new here" and "first time today" are sent. The phone keeps the time of its
+// last visit; within half an hour it's the same visit. ?test and ?preview aren't counted.
+if (API && !PREVIEW && !new URLSearchParams(location.search).has('test')) try {
+  const last = Number(localStorage.getItem('visited') || 0), now = Date.now();
+  if (now - last > 18e5 && navigator.sendBeacon(API + '/visit', JSON.stringify({ new: !last, today: new Date(last).toDateString() !== new Date(now).toDateString() })))
+    localStorage.setItem('visited', now);
+} catch (e) {}
 
 // gentle snow
 const cv = document.getElementById('snow'), g = cv.getContext('2d'); let flakes = [];
