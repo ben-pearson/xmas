@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Christmas Light Show</title>
-<meta name="description" content="Songs and show times for our Christmas light show.">
+<meta name="description" content="Songs, show times and a message box for our Christmas light show.">
 <style>
   :root { --bg:#0b1020; --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.12); --text:#f3f1ea; --dim:#b8b3a6;
           --red:#ff4d5e; --green:#4cd07d; --gold:#ffd166; }
@@ -93,9 +93,9 @@
   <footer>Merry Christmas! 🎄</footer>
 </main>
 <script>
-// API: the small app that answers "now playing" and takes messages. While it's empty the page works
+// API: the small app that answers "now playing" and takes messages. If it's empty the page works
 // from the clock and hides the message box. ?preview shows both with made-up data.
-const API = '';
+const API = 'https://apps.tailc2102a.ts.net:10000';
 const PREVIEW = new URLSearchParams(location.search).has('preview');
 
 const SONGS = [
