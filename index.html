@@ -146,7 +146,7 @@ function showNext(next) {
 async function nowPlaying() {
   let d = null;
   if (PREVIEW) d = { playing: 'Blinding Lights', artist: 'The Weeknd', left: 134 };
-  else if (API) try { d = await (await fetch(API + '/now')).json(); } catch (e) {}
+  else if (API) try { d = await (await fetch(API + '/now', { signal: AbortSignal.timeout(6000) })).json(); } catch (e) {}
   if (d && d.playing) {
     document.getElementById('nowHead').innerHTML = '<span class="dot"></span>Now playing';
     document.getElementById('nowBig').textContent = d.playing;
@@ -156,7 +156,8 @@ async function nowPlaying() {
   return false;
 }
 
-async function tick() { const next = renderSongs(); if (!(await nowPlaying())) showNext(next); }
+let first = true;
+async function tick() { const next = renderSongs(); if (first) { first = false; showNext(next); } if (!(await nowPlaying())) showNext(next); }
 if (PREVIEW) document.getElementById('previewBar').hidden = false;
 if (PREVIEW || API) document.getElementById('msgCard').hidden = false;
 tick(); setInterval(tick, 20000);
