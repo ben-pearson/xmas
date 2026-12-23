@@ -45,7 +45,7 @@
   <div class="score"><span id="count" aria-live="polite"></span><div class="bar"><div id="bar"></div></div></div>
   <div id="won" hidden>🏆<br><b>You spotted them all!</b><br>You're a champion light spotter. Merry Christmas!</div>
   <div id="grid"></div>
-  <footer>They come up in a different order each time, so you might need more than one visit.<br>Your ticks are saved on this phone for next time.<br>
+  <footer>They come up in a different order each time, so you might need more than one visit.<br>Your ticks are saved on this phone for next time.<br>We count plays and ticks to make the game better, but nothing about who you are.<br>
     <button id="again">Start again</button></footer>
 </main>
 <script src="spot.js"></script>
@@ -69,6 +69,7 @@ for (const [id, emoji, name, hint] of SPOTS) {
     found = spotLoad();                      // in case another tab ticked something
     found.has(id) ? found.delete(id) : found.add(id);
     spotSave(found);
+    played(id, found.has(id));
     if (draw() === SPOTS.length) scrollTo({ top: 0, behavior: 'smooth' });
   };
   grid.appendChild(b);
@@ -79,6 +80,29 @@ again.onclick = () => {
   if (!sure) { again.textContent = 'Really clear all your ticks? Tap again'; sure = setTimeout(() => { sure = 0; again.textContent = 'Start again'; }, 4000); return; }
   clearTimeout(sure); sure = 0; again.textContent = 'Start again'; found = new Set(); spotSave(found); draw();
 };
+// Anonymous counts: a random id made afresh for each play and never saved, what was ticked, and how long.
+// The only thing kept on the phone is that it has played before. ?test sends nothing.
+const COUNT = 'https://apps.tailc2102a.ts.net:10000/game', QUIET = new URLSearchParams(location.search).has('test');
+let play, timer;
+function newPlay() {
+  let before = found.size > 0; try { before = before || !!localStorage.getItem('played'); } catch (e) {}
+  play = { id: Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''), first: !before, ticked: new Set(), start: Date.now(), last: Date.now() };
+}
+function report() {
+  clearTimeout(timer); timer = 0;
+  if (QUIET) return;
+  const body = JSON.stringify({ id: play.id, first: play.first, ticked: [...play.ticked], found: SPOTS.filter(s => found.has(s[0])).length, total: SPOTS.length,
+    secs: Math.min(21600, Math.max(0, Math.round((play.last - play.start) / 1000))) });
+  try { navigator.sendBeacon(COUNT, body); } catch (e) {}
+}
+function played(id, on) {
+  if (Date.now() - play.last > 18e5) { const f = play.first && !play.ticked.size; newPlay(); play.first = play.first || f; }          // half an hour without a tap: a new play
+  play.last = Date.now(); on ? play.ticked.add(id) : play.ticked.delete(id);
+  if (!QUIET) try { localStorage.setItem('played', '1'); } catch (e) {}
+  if (!timer) timer = setTimeout(report, 3000);
+}
+newPlay(); report();
+document.addEventListener('visibilitychange', () => { if (document.hidden && timer) report(); });
 draw();
 addEventListener('pageshow', () => { found = spotLoad(); draw(); });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
